@@ -5,6 +5,8 @@ from rest_framework import viewsets, mixins
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 
+from cinema.permissions import IsAdminOrIfAuthenticatedReadOnly
+
 from cinema.models import Genre, Actor, CinemaHall, Movie, MovieSession, Order
 
 from cinema.serializers import (
@@ -27,6 +29,9 @@ class GenreViewSet(
     mixins.ListModelMixin,
     viewsets.GenericViewSet,
 ):
+    permission_classes = (
+        IsAdminOrIfAuthenticatedReadOnly,
+    )
     queryset = Genre.objects.all()
     serializer_class = GenreSerializer
 
@@ -36,6 +41,9 @@ class ActorViewSet(
     mixins.ListModelMixin,
     viewsets.GenericViewSet
 ):
+    permission_classes = (
+        IsAdminOrIfAuthenticatedReadOnly,
+    )
     queryset = Actor.objects.all()
     serializer_class = ActorSerializer
 
@@ -45,6 +53,9 @@ class CinemaHallViewSet(
     mixins.ListModelMixin,
     viewsets.GenericViewSet
 ):
+    permission_classes = (
+        IsAdminOrIfAuthenticatedReadOnly,
+    )
     queryset = CinemaHall.objects.all()
     serializer_class = CinemaHallSerializer
 
@@ -55,6 +66,9 @@ class MovieViewSet(
     mixins.RetrieveModelMixin,
     viewsets.GenericViewSet
 ):
+    permission_classes = (
+        IsAdminOrIfAuthenticatedReadOnly,
+    )
     queryset = Movie.objects.prefetch_related("genres", "actors")
     serializer_class = MovieSerializer
 
@@ -95,6 +109,9 @@ class MovieViewSet(
 
 
 class MovieSessionViewSet(viewsets.ModelViewSet):
+    permission_classes = (
+        IsAdminOrIfAuthenticatedReadOnly,
+    )
     queryset = (
         MovieSession.objects.all()
         .select_related("movie", "cinema_hall")
