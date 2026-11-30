@@ -2,6 +2,7 @@ from rest_framework.permissions import BasePermission, SAFE_METHODS
 
 
 class IsAdminOrIfAuthenticatedReadOnly(BasePermission):
+    """Allow safe methods only to authenticated users; full access to staff."""
     def has_permission(self, request, view):
         return bool(
             (
