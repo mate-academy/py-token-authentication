@@ -1,8 +1,20 @@
 from datetime import datetime
 
 from django.db.models import F, Count
+
 from rest_framework import viewsets
+from rest_framework.authentication import TokenAuthentication
+from rest_framework.mixins import (
+    CreateModelMixin,
+    ListModelMixin,
+    RetrieveModelMixin
+)
 from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import (
+    BasePermission,
+    IsAuthenticated,
+    SAFE_METHODS
+)
 
 from cinema.models import Genre, Actor, CinemaHall, Movie, MovieSession, Order
 
@@ -21,22 +33,60 @@ from cinema.serializers import (
 )
 
 
-class GenreViewSet(viewsets.ModelViewSet):
+class IsAdminOrIfAuthenticatedReadOnly(BasePermission):
+    def has_permission(self, request, view):
+        if request.method in SAFE_METHODS:
+            return request.user and request.user.is_authenticated
+        if (
+            request.user 
+            and request.user.is_authenticated
+            and request.user.is_staff
+        ):
+            return True
+        return False
+
+
+class AdminOrReadOnlyMixin():
+    authentication_classes = [TokenAuthentication]
+    permission_classes = [IsAdminOrIfAuthenticatedReadOnly]
+
+
+class AllAuthenticatedMixin():
+    authentication_classes = [TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+
+class CreateListModelView(
+    CreateModelMixin,
+    ListModelMixin,
+    viewsets.GenericViewSet
+):
+    pass
+
+
+class CreateListRetrieveModelView(
+    RetrieveModelMixin,
+    CreateListModelView
+):
+    pass
+
+
+class GenreViewSet(AdminOrReadOnlyMixin, CreateListModelView):
     queryset = Genre.objects.all()
     serializer_class = GenreSerializer
 
 
-class ActorViewSet(viewsets.ModelViewSet):
+class ActorViewSet(AdminOrReadOnlyMixin, CreateListModelView):
     queryset = Actor.objects.all()
     serializer_class = ActorSerializer
 
 
-class CinemaHallViewSet(viewsets.ModelViewSet):
+class CinemaHallViewSet(AdminOrReadOnlyMixin, CreateListModelView):
     queryset = CinemaHall.objects.all()
     serializer_class = CinemaHallSerializer
 
 
-class MovieViewSet(viewsets.ModelViewSet):
+class MovieViewSet(AdminOrReadOnlyMixin, CreateListRetrieveModelView):
     queryset = Movie.objects.prefetch_related("genres", "actors")
     serializer_class = MovieSerializer
 
@@ -76,7 +126,7 @@ class MovieViewSet(viewsets.ModelViewSet):
         return MovieSerializer
 
 
-class MovieSessionViewSet(viewsets.ModelViewSet):
+class MovieSessionViewSet(AdminOrReadOnlyMixin, viewsets.ModelViewSet):
     queryset = (
         MovieSession.objects.all()
         .select_related("movie", "cinema_hall")
@@ -118,7 +168,7 @@ class OrderPagination(PageNumberPagination):
     max_page_size = 100
 
 
-class OrderViewSet(viewsets.ModelViewSet):
+class OrderViewSet(AllAuthenticatedMixin, CreateListModelView):
     queryset = Order.objects.prefetch_related(
         "tickets__movie_session__movie", "tickets__movie_session__cinema_hall"
     )
